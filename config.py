@@ -1,0 +1,5 @@
+from pathlib import Path
+base_dir = Path(__file__).resolve().parent
+data_dir = base_dir / "data"
+report_dir = base_dir / "reports" / "report_file.csv"
+error_log_file = base_dir / "logs" / "errors.log"
