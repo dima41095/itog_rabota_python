@@ -3,11 +3,14 @@ import logging
 from config import (
     base_dir,
     data_dir,
-    report_dir,
-    error_log_file
+    report_file,
+    error_log_file,
+    filter_column,
+    filter_value,
+    amount_column
 )
 
-def setup_logging(log_path) -> None:
+def setup_logging(log_path):
     log_path.parent.mkdir(parents=True, exist_ok=True)
     logging.basicConfig(
         filename=log_path,
@@ -18,23 +21,26 @@ def setup_logging(log_path) -> None:
 
 def main():
     setup_logging(error_log_file)
-    analyzer = OrderAnalyzer()
-    results = []
-    for csv_path in data_dir.glob("*.csv"):
-        try:
-            file = analyzer.read_data(csv_path)
-            filtred_file = analyzer.filter(file)
-            metrix = analyzer.metrix(filtred_file)
 
-            row = {"file_name": csv_path.name, **metrix}
-            results.append(row)
-            analyzer.processed_count += 1
-        except Exception as e:
-            analyzer.error_count += 1
-            logging.error("Ошибка при обработке %s: %s", csv_path.name, e)
-            print(f"Ошибка: {e}")
+    analyzer = OrderAnalyzer(
+        filter_column=filter_column,
+        filter_value=filter_value,
+        amount_column=amount_column,
+    )
+
+    try:
+        results = analyzer.process_directory(data_dir)
+    except Exception as e:
+        logging.error("Ошибка при обработке директории %s: %s", data_dir, e)
+        print(f"Ошибка: {e}")
+        print(
+            f"Обработано файлов: {analyzer.processed_count}, "
+            f"ошибок: {analyzer.error_count}"
+        )
+        return
+
     if results:
-        analyzer.save(results, report_dir)
+        analyzer.save(results, report_file)
 
     print(
         f"Обработано файлов: {analyzer.processed_count}, "
